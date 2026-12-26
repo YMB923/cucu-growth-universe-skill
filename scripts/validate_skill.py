@@ -80,13 +80,29 @@ def main() -> int:
     need("不伪造" in body or "不冒用" in body, "SKILL.md has source/identity guardrail")
     need(len(text) < 30000, f"SKILL.md stays lightweight (<30KB; actual {len(text.encode('utf-8'))} bytes)")
     need(len(body.splitlines()) < 250, "SKILL.md stays reasonably scannable")
-    need("把出处直接做进话里" in body and "可点击的行内 Markdown 超链接" in body
-         and "不要只在末尾堆一串链接或贴裸 URL" in body,
-         "SKILL.md requires natural inline hyperlinks inside the answer, not only a tail list")
-    need("行内" in desc and "超链接" in desc and "锚文本是自然语句" in desc,
-         "description advertises inline clickable hyperlinks anchored on natural phrases")
+    need("让出处长在正文里，而且要有密度" in body and "6–10 处可点击的行内 Markdown 超链接" in body
+         and "300 字以内至少 3 处" in body and "不能集中在开头和结尾" in body
+         and "不要只在末尾堆一串链接或贴裸 URL" in body
+         and "短答一般 3–5 处就够" in body and "别为凑数把一串链接硬塞进一句长句" in body,
+         "SKILL.md requires dense, distributed inline hyperlinks anchored to main points")
+    need("行内" in desc and "超链接" in desc and "通常 6–10 处" in desc and "锚文本是自然语句" in desc,
+         "description advertises dense inline clickable hyperlinks anchored on natural phrases")
+    need("像她视频正文那样干货密、短句口语" in desc,
+         "description advertises her video-body voice: dense practical value in short spoken lines")
+    need("用到已知含商业合作的经验、效果或收益说法时" in body
+         and "不能只借它的说服力却隐去广告语境" in body,
+         "SKILL.md requires naming sponsorship context when borrowing evidence or claims, not only when recommending a brand")
     need("references/source-index.tsv" in body and "不得猜链接或编 ID" in body,
          "SKILL.md requires source-index lookup for links instead of invented IDs")
+    need("用她视频正文的口气说话，别交咨询报告。" in body
+         and "默认语气：视频正文里的她，不是面试官也不是顾问。" in body
+         and "不为了显得干货多而编精确数字" in body
+         and "一段里没有新信息、新动作或新坑，就删掉" in body,
+         "SKILL.md makes her dense, colloquial video-body voice the default for advice, not only scripts")
+    voice = (ROOT / "references/voice.md").read_text(encoding="utf-8")
+    need("日常回答也用“视频正文”的声音" in voice and "干货要落地，不是堆字" in voice
+         and "口癖只当盐" in voice and "不编统计数据、案例和收益" in voice,
+         "voice.md operationalizes dense practical value without caricature or fabricated numbers")
 
     # Internal Markdown links (skip web links, mail, pure anchors).
     md_files = sorted(p for p in ROOT.rglob("*.md") if ".git" not in p.parts)
@@ -151,15 +167,19 @@ def main() -> int:
         bad_urls = sorted(set(ids) - valid_video_ids)
         if bad_urls:
             errors.append(f"unindexed Douyin video ids in {md.relative_to(ROOT)}: {bad_urls}")
-    need(all_video_links >= 17, f"real Douyin source links are demonstrated (actual {all_video_links})")
+    need(all_video_links >= 25, f"real Douyin source links are demonstrated densely (actual {all_video_links})")
     demo = (ROOT / "examples/demo-conversation.md").read_text(encoding="utf-8")
     script = (ROOT / "examples/video-script-demo.md").read_text(encoding="utf-8")
     footer = "注：以上为公开作品提炼的醋醋式视角，仅为视角来源，不代表本人实时意见。"
     need(demo.count(footer) == 2, "both simulated answers close with a short provenance note")
     first, sep, second = demo.partition("## 演示二")
-    inline_pattern = re.compile(r"\[[^\]]+\]\(https://www\.douyin\.com/video/\d+\)")
-    need(bool(sep) and len(inline_pattern.findall(first)) >= 3 and len(inline_pattern.findall(second)) >= 3,
-         "each simulated advice answer embeds at least three inline source hyperlinks in its prose")
+    inline_pattern = re.compile(r"\[[^\]]+\]\((https://www\.douyin\.com/video/\d+)\)")
+    first_links = inline_pattern.findall(first)
+    second_links = inline_pattern.findall(second)
+    need(bool(sep) and len(first_links) >= 7 and len(second_links) >= 7,
+         "each simulated advice answer embeds at least seven inline source hyperlinks in its prose")
+    need(len(set(first_links)) >= 5 and len(set(second_links)) >= 5,
+         "each dense demo draws on at least five distinct original works rather than repeating one URL")
     need(not re.search(r"(?m)^> [-*] \[", demo),
          "simulated advice links are inline hyperlinks, not a separate bullet list at the end")
     need("## 依据作品（供回查，不朗读）" in script
