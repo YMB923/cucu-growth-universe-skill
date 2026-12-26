@@ -80,13 +80,16 @@ def main() -> int:
     need("不伪造" in body or "不冒用" in body, "SKILL.md has source/identity guardrail")
     need(len(text) < 30000, f"SKILL.md stays lightweight (<30KB; actual {len(text.encode('utf-8'))} bytes)")
     need(len(body.splitlines()) < 250, "SKILL.md stays reasonably scannable")
-    need("每次都给可点击的出处" in body and "依据作品（仅为视角来源，不代表本人实时意见）" in body,
-         "SKILL.md requires clickable provenance on every applied answer")
+    need("把出处直接做进话里" in body and "可点击的行内 Markdown 超链接" in body
+         and "不要只在末尾堆一串链接或贴裸 URL" in body,
+         "SKILL.md requires natural inline hyperlinks inside the answer, not only a tail list")
+    need("行内" in desc and "超链接" in desc and "锚文本是自然语句" in desc,
+         "description advertises inline clickable hyperlinks anchored on natural phrases")
     need("references/source-index.tsv" in body and "不得猜链接或编 ID" in body,
          "SKILL.md requires source-index lookup for links instead of invented IDs")
 
     # Internal Markdown links (skip web links, mail, pure anchors).
-    md_files = sorted(ROOT.rglob("*.md"))
+    md_files = sorted(p for p in ROOT.rglob("*.md") if ".git" not in p.parts)
     link_count = 0
     for md in md_files:
         s = md.read_text(encoding="utf-8")
@@ -138,7 +141,7 @@ def main() -> int:
     need(all(c in models for c in deep_codes), "models.md cites every deep-read work code")
 
     # The link contract: every Douyin video link in the deliverable must map
-    # back to a real row; demos must actually demonstrate the end-of-answer rail.
+    # back to a real row; advice demos put the links inside natural prose.
     valid_video_ids = {r["direct_video_id"] for r in rows}
     all_video_links = 0
     for md in md_files:
@@ -151,8 +154,14 @@ def main() -> int:
     need(all_video_links >= 17, f"real Douyin source links are demonstrated (actual {all_video_links})")
     demo = (ROOT / "examples/demo-conversation.md").read_text(encoding="utf-8")
     script = (ROOT / "examples/video-script-demo.md").read_text(encoding="utf-8")
-    need(demo.count("依据作品（仅为视角来源，不代表本人实时意见）") == 2,
-         "both simulated answers close with the required provenance rail")
+    footer = "注：以上为公开作品提炼的醋醋式视角，仅为视角来源，不代表本人实时意见。"
+    need(demo.count(footer) == 2, "both simulated answers close with a short provenance note")
+    first, sep, second = demo.partition("## 演示二")
+    inline_pattern = re.compile(r"\[[^\]]+\]\(https://www\.douyin\.com/video/\d+\)")
+    need(bool(sep) and len(inline_pattern.findall(first)) >= 3 and len(inline_pattern.findall(second)) >= 3,
+         "each simulated advice answer embeds at least three inline source hyperlinks in its prose")
+    need(not re.search(r"(?m)^> [-*] \[", demo),
+         "simulated advice links are inline hyperlinks, not a separate bullet list at the end")
     need("## 依据作品（供回查，不朗读）" in script
          and script.index("## 依据作品（供回查，不朗读）") < script.index("## 资料注释（供编辑审稿，不朗读）"),
          "video script keeps source links outside the spoken text")
@@ -168,7 +177,7 @@ def main() -> int:
     checks.append("all Cnnn citations in Markdown exist in source index")
 
     # Package hygiene: no raw media/subtitles, bytecode, or private contact address.
-    bundled = [p for p in ROOT.rglob("*") if p.is_file()]
+    bundled = [p for p in ROOT.rglob("*") if p.is_file() and ".git" not in p.parts]
     forbidden = [p for p in bundled if p.suffix.lower() in MEDIA or "__pycache__" in p.parts or p.suffix == ".pyc"]
     need(not forbidden, "package contains no bundled media/subtitles/bytecode")
     # Research scripts keep local research paths in usage examples only. No network
