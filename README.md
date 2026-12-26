@@ -68,6 +68,19 @@ cucu-growth-universe-skill/
     └── audit_quotes.py              # 研究复现：引文与本地 ASR 的规范化匹配
 ```
 
+## 获取与下载
+
+- **直接下载最新发布包**：[cucu-growth-universe-skill.zip](https://github.com/YMB923/cucu-growth-universe-skill/releases/latest/download/cucu-growth-universe-skill.zip)
+- **查看发布记录与历史版本**：[Releases](https://github.com/YMB923/cucu-growth-universe-skill/releases)
+- **克隆仓库**：
+
+```powershell
+git clone https://github.com/YMB923/cucu-growth-universe-skill.git
+cd cucu-growth-universe-skill
+```
+
+发布包解压后同样得到 `cucu-growth-universe-skill/` 目录，`SKILL.md` 在目录顶层。下面的安装命令请在该目录内运行。
+
 ## 安装
 
 本 Skill 使用通用 `SKILL.md` 目录结构，可安装到所用客户端的个人 skills 目录；例如 DSH 使用：
